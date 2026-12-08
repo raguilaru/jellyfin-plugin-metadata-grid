@@ -13,18 +13,29 @@ const host = new URL(baseUrl).hostname;
 if (!['127.0.0.1', 'localhost', '[::1]'].includes(host)) throw new Error(`Refusing to set up a non-local server: ${baseUrl}`);
 
 const identity = 'MediaBrowser Client="Metadata Grid test setup", Device="script", DeviceId="metadata-grid-setup", Version="0.1.0"';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// A fresh server answers /System/Info/Public while its first-start migrations
+// still run, and 503 to everything else until they finish.
+const STARTING_TIMEOUT_MS = 300_000;
 async function call(method, path, { token, body } = {}) {
   const auth = token ? `${identity}, Token="${token}"` : identity;
-  const response = await fetch(`${baseUrl}${path}`, {
-    method,
-    headers: { Authorization: auth, 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (!response.ok) throw new Error(`${method} ${path}: HTTP ${response.status} ${await response.text()}`);
-  const text = await response.text();
-  return text ? JSON.parse(text) : null;
+  const deadline = Date.now() + STARTING_TIMEOUT_MS;
+  for (;;) {
+    const response = await fetch(`${baseUrl}${path}`, {
+      method,
+      headers: { Authorization: auth, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (response.status === 503 && Date.now() < deadline) {
+      await response.body?.cancel();
+      await sleep(2000);
+      continue;
+    }
+    const text = await response.text();
+    if (!response.ok) throw new Error(`${method} ${path}: HTTP ${response.status} ${text.slice(0, 300)}`);
+    return text ? JSON.parse(text) : null;
+  }
 }
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const credentialsFile = join(dataDir, 'credentials.json');
 const info = await call('GET', '/System/Info/Public');
