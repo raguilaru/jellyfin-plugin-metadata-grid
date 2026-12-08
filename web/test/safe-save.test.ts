@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BaseItemDto } from '../src/jellyfin/types';
-import { buildUpdateBody, cascadeWarnings, planSave, SET_ONLY_WHEN_SENT } from '../src/save/safe-save';
+import { buildUpdateBody, cascadeWarnings, NEVER_SENT, planSave, SET_ONLY_WHEN_SENT } from '../src/save/safe-save';
 
 const fresh: BaseItemDto = {
   Id: 'm1',
@@ -42,6 +42,21 @@ describe('buildUpdateBody', () => {
       AspectRatio: '16:9',
       OriginalLanguage: 'da',
     });
+  });
+
+  it('leaves out the display-only fields the server never reads on a save', () => {
+    const withMedia: BaseItemDto = {
+      ...fresh,
+      Trickplay: { m1: { '320': { Width: 320, Height: 132, TileWidth: 10, TileHeight: 10, ThumbnailCount: 441, Interval: 10000, Bandwidth: 6704 } } },
+      MediaSources: [{ Id: 'm1', Path: '/data/movie.mkv' }],
+      MediaStreams: [{ Index: 0, Type: 'Video', Codec: 'hevc' }],
+      Chapters: [{ StartPositionTicks: 0, Name: 'Opening' }],
+      ImageBlurHashes: { Primary: { abc: 'LKO2?U%2Tw=w' } },
+      UserData: { Played: true, Key: 'k', ItemId: 'm1' },
+    };
+    const body = buildUpdateBody(withMedia, { Name: 'Renamed' });
+    for (const field of NEVER_SENT) expect(body).not.toHaveProperty(field);
+    expect(body.Name).toBe('Renamed');
   });
 
   it('never changes the item it was given', () => {

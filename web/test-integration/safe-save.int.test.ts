@@ -31,6 +31,27 @@ describe('saving an item with no changes (ADR 0005 key test)', () => {
   });
 });
 
+describe('saving an item the server has trickplay images for', () => {
+  it('succeeds, although the server cannot read its own Trickplay field back', async () => {
+    const [listed] = await itemsOfType(server, 'Episode');
+    const before = await server.client.getItem(server.userId, listed!.Id!);
+    // The test server has no trickplay images (they need real video), so add
+    // what Jellyfin 12.4 returns for an episode that has them.
+    const fresh = {
+      ...before,
+      Trickplay: { [before.Id!]: { '320': { Bandwidth: 6704, Height: 132, Interval: 10000, ThumbnailCount: 441, TileHeight: 10, TileWidth: 10, Width: 320 } } },
+    } as BaseItemDto;
+    try {
+      await save(fresh, { Name: 'Renamed by the integration test' });
+      const after = await server.client.getItem(server.userId, before.Id!);
+      expect(after.Name).toBe('Renamed by the integration test');
+    } finally {
+      const now = await server.client.getItem(server.userId, before.Id!);
+      if (now.Name !== before.Name) await save(now, { Name: before.Name });
+    }
+  });
+});
+
 describe('saving edits', () => {
   it('changes the edited fields and nothing else', async () => {
     const before = await itemNamed(server, 'Movie', 'Test Movie');

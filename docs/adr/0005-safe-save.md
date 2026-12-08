@@ -5,7 +5,7 @@
 1. `GET /Items/{id}?userId=` immediately before writing (it returns every field).
 2. If an edited field's server value differs from both the value it was edited from and the wanted value, someone else changed it since it was loaded: send nothing, report a **conflict**, and keep the edit pending against the server's value, so saving again deliberately overwrites. If the server already has every wanted value, send nothing.
 3. Keep a **backup**: the fetched item, stored in the browser before the write (ADR 0010). No backup, no write.
-4. Send the fetched object back with the set-only-when-sent fields removed unless edited, the edits applied and, if chosen (the default), the edited fields added to LockedFields. Only nine fields can be locked: Cast, Genres, ProductionLocations, Studios, Tags, Name, Overview, Runtime, OfficialRating.
+4. Send the fetched object back with the set-only-when-sent fields removed unless edited, the display-only fields the server never reads removed (Trickplay, MediaSources, MediaStreams, Chapters, ImageBlurHashes, UserData: Jellyfin 12.4 fails the whole request with HTTP 500 when it gets its own Trickplay back), the edits applied and, if chosen (the default), the edited fields added to LockedFields. Only nine fields can be locked: Cast, Genres, ProductionLocations, Studios, Tags, Name, Overview, Runtime, OfficialRating.
 
 Dropdown choices come from `GET /Items/{id}/MetadataEditor`, `/Items/Filters` and `/Studios`.
 

@@ -30,6 +30,22 @@ export const SET_ONLY_WHEN_SENT = [
   'Height',
 ] as const satisfies readonly (keyof BaseItemDto)[];
 
+/**
+ * Fields the server computes for display and never reads on a save, so they
+ * are never sent. Leaving them in is not harmless: Jellyfin 12.4 cannot read
+ * its own Trickplay field back and fails the whole request with HTTP 500, for
+ * every item that has trickplay images. Media sources and streams are most
+ * of an item's size and are never read either.
+ */
+export const NEVER_SENT = [
+  'Trickplay',
+  'MediaSources',
+  'MediaStreams',
+  'Chapters',
+  'ImageBlurHashes',
+  'UserData',
+] as const satisfies readonly (keyof BaseItemDto)[];
+
 /** Edits for one item, with the values they were made against. */
 export type ItemEdits = {
   readonly id: string;
@@ -59,7 +75,8 @@ function editableColumn(key: string): ColumnDef {
 
 /**
  * The request body for a save that changes `changes` and nothing else: the
- * fresh item minus the set-only-when-sent fields, plus the changed values.
+ * fresh item minus the set-only-when-sent and never-sent fields, plus the
+ * changed values.
  * With no changes this is the body of a no-op save, which must leave the item
  * identical (the integration test checks that against a real server).
  */
@@ -69,7 +86,7 @@ export function buildUpdateBody(
   lock: readonly LockableField[] = [],
 ): BaseItemDto {
   const body: Record<string, unknown> = structuredClone(fresh) as Record<string, unknown>;
-  for (const field of SET_ONLY_WHEN_SENT) delete body[field];
+  for (const field of [...SET_ONLY_WHEN_SENT, ...NEVER_SENT]) delete body[field];
   const item = body as BaseItemDto;
   for (const [key, value] of Object.entries(changes)) editableColumn(key).write!(item, value);
   if (lock.length > 0) {
