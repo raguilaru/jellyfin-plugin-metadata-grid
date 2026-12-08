@@ -15,14 +15,6 @@
         "sourceUrl": "https://github.com/raguilaru/jellyfin-plugin-metadata-grid/releases/download/v0.2.1/metadata-grid_0.2.1.0.zip",
         "checksum": "608851fe348b695d2678e7cc8c8e7088",
         "timestamp": "2026-12-08T18:11:00Z"
-      },
-      {
-        "version": "0.2.0.0",
-        "changelog": "- Edit metadata in the grid: double-click a cell, paste a range from a spreadsheet, drag the fill handle, or press Delete to clear. Values that do not fit are refused with a message.\n- Bulk add or remove genres, tags and studios on the selected or shown rows.\n- Undo and redo; unsaved changes are highlighted and kept in the browser across reloads.\n- Safe save: each item is re-read just before it is written and only the edited fields change. Items changed on the server since loading are skipped and reported. Edited fields are locked by default. A backup of every item is kept in the browser and can be downloaded.\n- The save dialog warns when the server will also change other items (series ratings and tags reach their seasons and episodes).",
-        "targetAbi": "12.0.0.0",
-        "sourceUrl": "https://github.com/raguilaru/jellyfin-plugin-metadata-grid/releases/download/v0.2.0/metadata-grid_0.2.0.0.zip",
-        "checksum": "231ca5dd647887136dbc783e33173bce",
-        "timestamp": "2026-12-08T17:37:00Z"
       }
     ]
   }
