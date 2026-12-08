@@ -43,6 +43,13 @@ test('a new version goes on top, the same version is replaced, other plugins are
   assert.equal(pkg.name, 'Metadata Grid');
 });
 
+test('the catalogue image comes from plugin.json and replaces an older one', () => {
+  const existing = [{ guid: 'g', name: 'Metadata Grid', versions: [{ version: '0.1.0.0' }] }];
+  const manifest = addToManifest(existing, { ...plugin, imageUrl: 'https://example.org/icon.png' }, { version: '0.2.0' });
+  assert.equal(manifest[0].imageUrl, 'https://example.org/icon.png');
+  assert.equal('imageUrl' in addToManifest([], plugin, { version: '0.2.0' })[0], false);
+});
+
 test('meta.json carries what a server needs for a manual install', () => {
   const meta = metaJson(plugin, '0.2.0', 'notes', '2026-12-08T00:00:00Z');
   assert.equal(meta.version, '0.2.0.0');

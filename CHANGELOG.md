@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org); the plugin's four-part version is this plus `.0`. Each release's notes, in the plugin catalogue and on GitHub, come from its section here.
 
+## Unreleased
+
+- Plugin icon, shown in the plugin catalogue and the dashboard's plugin list.
+
 ## 0.2.0 - 2026-12-08
 
 - Edit metadata in the grid: double-click a cell, paste a range from a spreadsheet, drag the fill handle, or press Delete to clear. Values that do not fit are refused with a message.

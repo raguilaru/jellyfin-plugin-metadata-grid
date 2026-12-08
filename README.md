@@ -1,5 +1,7 @@
 # Jellyfin Metadata Grid
 
+<img src="assets/icon.png" alt="Metadata Grid icon: a spreadsheet with a selected cell and a mouse pointer" width="480">
+
 A Jellyfin **12.x** server plugin that gives administrators a browser-based, spreadsheet-style bulk metadata editor: a grid of library items you can edit, plus CSV export and (soon) import.
 
 It exists because the desktop tool it replaces lost data on every save. This plugin's rule is the opposite: a save changes only the fields you edited, on the items you edited, and nothing else ([ADR 0005](docs/adr/0005-safe-save.md)).
@@ -11,7 +13,7 @@ It exists because the desktop tool it replaces lost data on every save. This plu
 | 1 | Plugin with embedded app, standalone sign-in, library/folder picker, read-only grid, CSV export, CI | done |
 | 2 | Editing in the grid with undo; bulk add/remove of genres, tags and studios; safe save with conflict checks, locks and backups | done |
 | 3 | CSV import with a before/after diff and a dry run; copy a folder's metadata to its children; reports (distinct genres, tags, studios, people, years) | planned |
-| 4 | Release packaging and a plugin repository on GitHub Pages | built; first release pending |
+| 4 | Release packaging and a plugin repository on GitHub Pages | done (v0.2.0) |
 
 ## Installing
 
@@ -99,6 +101,7 @@ node scripts/release/package.mjs --version 0.2.0 --dll artifacts/plugin/Jellyfin
 | `web/` | TypeScript, Vite, Preact, Tabulator, Papa Parse; `test/` unit tests, `test-integration/` write tests |
 | `scripts/test-server/` | The throwaway Jellyfin for write tests, with its fixtures |
 | `scripts/release/` | Release packaging: zip, `meta.json`, repository manifest; `plugin.json` holds the catalogue metadata |
+| `assets/` | Plugin icon: `icon.svg` is the source, `icon.png` (1280×720) is what the catalogue shows |
 | `docs/install.md` | Install guide for server owners |
 | `docs/adr/` | Architecture decision records |
 | `.github/workflows/` | CI |
