@@ -2,8 +2,9 @@
 
 Versions follow [semantic versioning](https://semver.org); the plugin's four-part version is this plus `.0`. Each release's notes, in the plugin catalogue and on GitHub, come from its section here.
 
-## Unreleased
+## 0.2.1 - 2026-12-08
 
+- Fix: saving an item that has trickplay images (scrubbing thumbnails) failed with HTTP 500 and changed nothing. Saves now leave out the display-only fields the server never reads.
 - Plugin icon, shown in the plugin catalogue and the dashboard's plugin list.
 
 ## 0.2.0 - 2026-12-08
