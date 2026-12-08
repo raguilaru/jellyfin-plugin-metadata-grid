@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org); the plugin's four-part version is this plus `.0`. Each release's notes, in the plugin catalogue and on GitHub, come from its section here.
 
-## Unreleased
+## 0.3.0 - 2026-12-08
 
 - Import CSV: bring back a file exported from the app and edited in a spreadsheet. A dry run shows every change before anything happens; rows are matched by Id, an empty cell leaves a field unchanged and `<clear>` empties it. The changes become unsaved changes, saved like any other.
 - Copy to children: copy genres, ratings, studios and other fields from a series, season, album or the loaded folder to the items inside it.

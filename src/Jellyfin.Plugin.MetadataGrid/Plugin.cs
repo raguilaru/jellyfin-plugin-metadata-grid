@@ -41,7 +41,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public override Guid Id => Guid.Parse("5e7923ff-3f91-4b92-97d4-a1bf6c782290");
 
     /// <inheritdoc />
-    public override string Description => "Spreadsheet-style bulk metadata editor: edit many items at once and export to CSV.";
+    public override string Description => "Spreadsheet-style bulk metadata editor: edit many items at once, export and import CSV, and report the values in use.";
 
     /// <summary>
     /// Gets the current plugin instance.

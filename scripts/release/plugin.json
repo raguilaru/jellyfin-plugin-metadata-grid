@@ -1,8 +1,8 @@
 {
   "guid": "5e7923ff-3f91-4b92-97d4-a1bf6c782290",
   "name": "Metadata Grid",
-  "overview": "Spreadsheet-style bulk metadata editor with CSV export",
-  "description": "Adds a Metadata Grid page to the admin dashboard: browse a library or folder in a spreadsheet-style grid, edit many items at once (paste, fill, bulk add or remove genres, tags and studios), and export to CSV. Saves change only the fields you edited, check for changes made on the server meanwhile, and keep a backup of every item in your browser.",
+  "overview": "Spreadsheet-style bulk metadata editor with CSV export and import",
+  "description": "Adds a Metadata Grid page to the admin dashboard: browse a library or folder in a spreadsheet-style grid, edit many items at once (paste, fill, bulk add or remove genres, tags and studios, copy a folder's fields to the items inside it), export to CSV and import an edited file after a dry run, and see reports of the genres, tags, studios, people and years in use. Saves change only the fields you edited, check for changes made on the server meanwhile, and keep a backup of every item in your browser.",
   "owner": "raguilaru",
   "category": "Metadata",
   "imageUrl": "https://raw.githubusercontent.com/raguilaru/jellyfin-plugin-metadata-grid/main/assets/icon.png",
