@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<tvshow>
+  <title>Test Show</title>
+  <plot>A show for testing.</plot>
+  <year>2010</year>
+  <premiered>2010-01-10</premiered>
+  <mpaa>TV-14</mpaa>
+  <rating>8.2</rating>
+  <genre>Comedy</genre>
+  <studio>DR</studio>
+  <tag>danish</tag>
+  <status>Continuing</status>
+  <uniqueid type="tvdb" default="true">9001</uniqueid>
+  <uniqueid type="imdb">tt0000100</uniqueid>
+  <actor><name>Jane Doe</name><role>Host</role><type>Actor</type></actor>
+</tvshow>

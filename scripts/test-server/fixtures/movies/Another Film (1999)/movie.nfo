@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<movie>
+  <title>Another Film</title>
+  <plot>Second fixture film.</plot>
+  <year>1999</year>
+  <premiered>1999-11-19</premiered>
+  <mpaa>R</mpaa>
+  <rating>6.1</rating>
+  <genre>Thriller</genre>
+  <studio>Nordisk Film</studio>
+  <uniqueid type="imdb" default="true">tt0000002</uniqueid>
+  <uniqueid type="tmdb">102</uniqueid>
+  <actor><name>Jane Doe</name><role>Detective</role><type>Actor</type></actor>
+</movie>

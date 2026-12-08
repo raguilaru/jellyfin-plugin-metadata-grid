@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<episodedetails>
+  <title>Return</title>
+  <season>2</season>
+  <episode>1</episode>
+  <aired>2011-02-01</aired>
+  <plot>Episode Return.</plot>
+  <mpaa>TV-14</mpaa>
+  <uniqueid type="tvdb" default="true">90201</uniqueid>
+</episodedetails>

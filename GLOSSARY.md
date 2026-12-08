@@ -21,12 +21,24 @@ One piece of an item's metadata, named as the server names it (`Name`, `Premiere
 _Avoid_: Property, attribute, column (a column is how a field is shown)
 
 **Edit**:
-A pending change to one field of one item, not yet saved.
-_Avoid_: Change, dirty cell
+A pending change to one field of one item, not yet saved. Shown to people as an "unsaved change".
+_Avoid_: Dirty cell
+
+**Bulk edit**:
+Adding or removing genres, tags or studios on many items at once, as one edit per item.
+_Avoid_: Batch update
 
 **Safe save**:
 Writing edits by re-reading the item, applying only its edits, and sending the whole item back, so nothing else changes.
 _Avoid_: Update, apply
+
+**Conflict**:
+An edited field whose value on the server changed after it was loaded. A save skips the item and reports it rather than overwrite the other change; saving again overwrites.
+_Avoid_: Collision, stale edit
+
+**Backup**:
+An item exactly as the server returned it immediately before a save wrote it.
+_Avoid_: Snapshot, undo
 
 **Lock**:
 A per-field mark that stops the server's metadata refresh from overwriting a field; `LockData` locks the whole item.

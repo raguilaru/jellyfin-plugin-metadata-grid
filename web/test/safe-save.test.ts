@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+import type { BaseItemDto } from '../src/jellyfin/types';
+import { buildUpdateBody, cascadeWarnings, planSave, SET_ONLY_WHEN_SENT } from '../src/save/safe-save';
+
+const fresh: BaseItemDto = {
+  Id: 'm1',
+  Type: 'Movie',
+  Name: 'Test Movie',
+  OriginalTitle: 'Testfilmen',
+  ForcedSortName: 'Movie, Test',
+  PremiereDate: '2001-05-04T00:00:00.0000000Z',
+  ProductionYear: 2001,
+  OfficialRating: 'PG-13',
+  CommunityRating: 7.8,
+  Overview: 'Plot.',
+  Genres: ['Drama', 'Comedy'],
+  Tags: ['favourite'],
+  Studios: [{ Name: 'Nordisk Film', Id: 's1' }],
+  ProviderIds: { Imdb: 'tt0000001', Tmdb: '101' },
+  People: [{ Name: 'Jane Doe', Role: 'Hero', Type: 'Actor', Id: 'p1' }],
+  LockedFields: ['Name'],
+  LockData: true,
+  Taglines: ['Nothing changes.'],
+  DateCreated: '2026-12-08T16:00:00.0000000Z',
+  Video3DFormat: undefined,
+  AspectRatio: '16:9',
+  OriginalLanguage: 'da',
+};
+
+const noLocks = { lockEditedFields: false };
+
+describe('buildUpdateBody', () => {
+  it('for no changes, is the fresh item without the set-only-when-sent fields', () => {
+    const body = buildUpdateBody(fresh, {});
+    for (const field of SET_ONLY_WHEN_SENT) expect(body).not.toHaveProperty(field);
+    // Fields the server always overwrites are sent back exactly as read.
+    expect(body).toMatchObject({
+      Name: 'Test Movie',
+      OriginalTitle: 'Testfilmen',
+      PremiereDate: '2001-05-04T00:00:00.0000000Z',
+      LockData: true,
+      AspectRatio: '16:9',
+      OriginalLanguage: 'da',
+    });
+  });
+
+  it('never changes the item it was given', () => {
+    const copy = structuredClone(fresh);
+    buildUpdateBody(copy, { Genres: ['Horror'] }, ['Genres']);
+    expect(copy).toEqual(fresh);
+  });
+
+  it('sends an edited list field, and studios as names only', () => {
+    const body = buildUpdateBody(fresh, { Studios: ['Zentropa'], Genres: ['Drama'] });
+    expect(body.Studios).toEqual([{ Name: 'Zentropa' }]);
+    expect(body.Genres).toEqual(['Drama']);
+    expect(body).not.toHaveProperty('Tags');
+    expect(body).not.toHaveProperty('People');
+    expect(body).not.toHaveProperty('ProviderIds');
+  });
+
+  it('adds locks to the existing locked fields', () => {
+    expect(buildUpdateBody(fresh, { Overview: 'New' }, ['Overview']).LockedFields).toEqual(['Name', 'Overview']);
+  });
+});
+
+describe('planSave', () => {
+  it('updates only the edited field', () => {
+    const plan = planSave(fresh, { id: 'm1', original: { Overview: 'Plot.' }, values: { Overview: 'New plot.' } }, noLocks);
+    expect(plan.kind).toBe('update');
+    if (plan.kind !== 'update') return;
+    expect(plan.changed).toEqual(['Overview']);
+    expect(plan.body.Overview).toBe('New plot.');
+    expect(plan.body.Name).toBe('Test Movie');
+    expect(plan.locked).toEqual([]);
+  });
+
+  it('reports a conflict, and sends nothing, when the server value changed since loading', () => {
+    const plan = planSave(fresh, { id: 'm1', original: { Overview: 'Old plot.' }, values: { Overview: 'Mine.' } }, noLocks);
+    expect(plan).toEqual({
+      kind: 'conflict',
+      conflicts: [{ key: 'Overview', loaded: 'Old plot.', now: 'Plot.', wanted: 'Mine.' }],
+    });
+  });
+
+  it('is unchanged when the server already has the wanted values', () => {
+    const plan = planSave(fresh, { id: 'm1', original: { ProductionYear: 2000 }, values: { ProductionYear: 2001 } }, noLocks);
+    expect(plan).toEqual({ kind: 'unchanged' });
+  });
+
+  it('writes dates as midnight UTC and compares list fields in order', () => {
+    const plan = planSave(
+      fresh,
+      { id: 'm1', original: { PremiereDate: '2001-05-04', Genres: ['Drama', 'Comedy'] }, values: { PremiereDate: '2001-06-01', Genres: ['Comedy', 'Drama'] } },
+      noLocks,
+    );
+    expect(plan.kind === 'update' && plan.body).toMatchObject({
+      PremiereDate: '2001-06-01T00:00:00.0000000Z',
+      Genres: ['Comedy', 'Drama'],
+    });
+  });
+
+  it('locks only changed fields that can be locked and are not locked yet', () => {
+    const plan = planSave(
+      fresh,
+      {
+        id: 'm1',
+        original: { Name: 'Test Movie', Overview: 'Plot.', ProductionYear: 2001 },
+        values: { Name: 'Renamed', Overview: 'New.', ProductionYear: 2002 },
+      },
+      { lockEditedFields: true },
+    );
+    expect(plan.kind === 'update' && plan.locked).toEqual(['Overview']);
+    expect(plan.kind === 'update' && plan.body.LockedFields).toEqual(['Name', 'Overview']);
+  });
+
+  it('refuses fields that are not editable', () => {
+    expect(() => planSave(fresh, { id: 'm1', original: { Path: '/a' }, values: { Path: '/b' } }, noLocks)).toThrow(/cannot be saved/);
+  });
+});
+
+describe('cascadeWarnings', () => {
+  it('flags rating and tag edits on series, seasons and albums, and series renames', () => {
+    expect(
+      cascadeWarnings([
+        { id: 's', type: 'Series', keys: ['Name', 'Tags', 'Overview'] },
+        { id: 'se', type: 'Season', keys: ['OfficialRating'] },
+        { id: 'm', type: 'Movie', keys: ['Tags'] },
+        { id: 'e', type: 'Episode', keys: ['OfficialRating'] },
+      ]),
+    ).toEqual([
+      { id: 's', type: 'Series', fields: ['Name', 'Tags'] },
+      { id: 'se', type: 'Season', fields: ['OfficialRating'] },
+    ]);
+  });
+});

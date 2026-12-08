@@ -52,3 +52,41 @@ jobs:
           name: Jellyfin.Plugin.MetadataGrid
           path: artifacts/plugin/Jellyfin.Plugin.MetadataGrid.dll
           if-no-files-found: error
+
+  integration:
+    # Write tests against a throwaway Jellyfin 12.4 in Docker (ADR 0008).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Web - install
+        working-directory: web
+        run: npm ci
+
+      - name: Plugin - build (with the web app)
+        run: dotnet build src/Jellyfin.Plugin.MetadataGrid -c Release
+
+      - name: Test server - start
+        run: scripts/test-server/test-server.sh up
+
+      - name: Integration tests
+        working-directory: web
+        run: npm run test:integration
+
+      - name: Test server - log
+        if: failure()
+        run: docker logs metadata-grid-test 2>&1 | tail -200
+
+      - name: Test server - remove
+        if: always()
+        run: scripts/test-server/test-server.sh down

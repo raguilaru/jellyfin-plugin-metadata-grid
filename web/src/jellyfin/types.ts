@@ -10,3 +10,5 @@ export type { CollectionType } from '@jellyfin/sdk/lib/generated-client/models/c
 export type { PublicSystemInfo } from '@jellyfin/sdk/lib/generated-client/models/public-system-info';
 export type { QuickConnectResult } from '@jellyfin/sdk/lib/generated-client/models/quick-connect-result';
 export type { UserDto } from '@jellyfin/sdk/lib/generated-client/models/user-dto';
+export type { MetadataEditorInfo } from '@jellyfin/sdk/lib/generated-client/models/metadata-editor-info';
+export type { QueryFiltersLegacy } from '@jellyfin/sdk/lib/generated-client/models/query-filters-legacy';

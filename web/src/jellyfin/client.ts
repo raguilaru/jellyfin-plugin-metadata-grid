@@ -3,7 +3,9 @@ import type {
   AuthenticationResult,
   BaseItemDto,
   BaseItemDtoQueryResult,
+  MetadataEditorInfo,
   PublicSystemInfo,
+  QueryFiltersLegacy,
   QuickConnectResult,
   UserDto,
 } from './types';
@@ -68,8 +70,19 @@ export type JellyfinClient = {
   getUserViews(userId: string): Promise<BaseItemDto[]>;
   /** `GET /Items`: one page of a query. */
   getItems(query: Query): Promise<ItemsPage>;
-  /** `GET /Items/{id}`: one item as the given user sees it. */
+  /** `GET /Items/{id}`: one item as the given user sees it, with every field. */
   getItem(userId: string, itemId: string): Promise<BaseItemDto>;
+  /**
+   * `POST /Items/{id}` (administrators only): replaces the item. Only ever
+   * called with a body from `save/safe-save.ts` (ADR 0005).
+   */
+  updateItem(itemId: string, body: BaseItemDto): Promise<void>;
+  /** `GET /Items/{id}/MetadataEditor`: ratings, cultures and countries the server offers. */
+  getMetadataEditorInfo(itemId: string): Promise<MetadataEditorInfo>;
+  /** `GET /Items/Filters`: genres, tags and ratings in use below a folder. */
+  getQueryFilters(query: Query): Promise<QueryFiltersLegacy>;
+  /** `GET /Studios`: studios in use below a folder. */
+  getStudios(query: Query): Promise<BaseItemDto[]>;
 };
 
 export type JellyfinClientOptions = {
@@ -131,6 +144,15 @@ export function createJellyfinClient(options: JellyfinClientOptions): JellyfinCl
     },
     getItem: (userId, itemId) =>
       getJson(`/Items/${encodeURIComponent(itemId)}${encodeQuery({ userId })}`),
+    async updateItem(itemId, body) {
+      await request('POST', `/Items/${encodeURIComponent(itemId)}`, body);
+    },
+    getMetadataEditorInfo: (itemId) => getJson(`/Items/${encodeURIComponent(itemId)}/MetadataEditor`),
+    getQueryFilters: (query) => getJson(`/Items/Filters${encodeQuery(query)}`),
+    async getStudios(query) {
+      const result = await getJson<BaseItemDtoQueryResult>(`/Studios${encodeQuery(query)}`);
+      return result.Items ?? [];
+    },
   };
 }
 
