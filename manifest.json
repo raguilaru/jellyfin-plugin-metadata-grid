@@ -2,12 +2,20 @@
   {
     "guid": "5e7923ff-3f91-4b92-97d4-a1bf6c782290",
     "name": "Metadata Grid",
-    "overview": "Spreadsheet-style bulk metadata editor with CSV export",
-    "description": "Adds a Metadata Grid page to the admin dashboard: browse a library or folder in a spreadsheet-style grid, edit many items at once (paste, fill, bulk add or remove genres, tags and studios), and export to CSV. Saves change only the fields you edited, check for changes made on the server meanwhile, and keep a backup of every item in your browser.",
+    "overview": "Spreadsheet-style bulk metadata editor with CSV export and import",
+    "description": "Adds a Metadata Grid page to the admin dashboard: browse a library or folder in a spreadsheet-style grid, edit many items at once (paste, fill, bulk add or remove genres, tags and studios, copy a folder's fields to the items inside it), export to CSV and import an edited file after a dry run, and see reports of the genres, tags, studios, people and years in use. Saves change only the fields you edited, check for changes made on the server meanwhile, and keep a backup of every item in your browser.",
     "owner": "raguilaru",
     "category": "Metadata",
     "imageUrl": "https://raw.githubusercontent.com/raguilaru/jellyfin-plugin-metadata-grid/main/assets/icon.png",
     "versions": [
+      {
+        "version": "0.3.0.0",
+        "changelog": "- Import CSV: bring back a file exported from the app and edited in a spreadsheet. A dry run shows every change before anything happens; rows are matched by Id, an empty cell leaves a field unchanged and `<clear>` empties it. The changes become unsaved changes, saved like any other.\n- Copy to children: copy genres, ratings, studios and other fields from a series, season, album or the loaded folder to the items inside it.\n- Reports: the distinct genres, tags, studios, people or years of the shown items, with counts and values spelled more than one way. Exportable as CSV.\n- CSV export: text that a spreadsheet would run as a formula (starting with `=`, `+`, `-` or `@`) is written with a leading `'`; import removes it again.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/raguilaru/jellyfin-plugin-metadata-grid/releases/download/v0.3.0/metadata-grid_0.3.0.0.zip",
+        "checksum": "5ffb4d18cbf00ae863c5a348528a51e6",
+        "timestamp": "2026-12-08T18:50:22Z"
+      },
       {
         "version": "0.2.1.0",
         "changelog": "- Fix: saving an item that has trickplay images (scrubbing thumbnails) failed with HTTP 500 and changed nothing. Saves now leave out the display-only fields the server never reads.\n- Plugin icon, shown in the plugin catalogue and the dashboard's plugin list.",
