@@ -1,0 +1,16 @@
+# .NET
+bin/
+obj/
+artifacts/
+*.user
+.vs/
+
+# Web
+web/node_modules/
+web/dist/
+web/.env.local
+web/.env.*.local
+
+# OS / editors
+.DS_Store
+.idea/

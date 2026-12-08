@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Jellyfin.Plugin.MetadataGrid</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Nullable>enable</Nullable>
+    <AnalysisMode>AllEnabledByDefault</AnalysisMode>
+  </PropertyGroup>
+
+  <!-- ADR 0002: build against the 12.0.0 ABI so the plugin loads on every 12.x server. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Jellyfin.Controller" Version="12.0.0">
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+    <PackageReference Include="Jellyfin.Model" Version="12.0.0">
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SerilogAnalyzer" Version="0.15.0" PrivateAssets="All" />
+    <PackageReference Include="StyleCop.Analyzers" Version="1.2.0-beta.556" PrivateAssets="All" />
+    <PackageReference Include="SmartAnalyzers.MultithreadingAnalyzer" Version="1.1.31" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="Web\dashboardPage.html" />
+    <EmbeddedResource Include="Web\dashboardPage.html" />
+  </ItemGroup>
+
+  <!--
+    ADR 0003: the Vite build of web/ is embedded in this DLL and served by
+    AppFilesController. `dotnet build` builds the web app first (needs Node);
+    pass -p:SkipWebBuild=true when web/dist was already built, as CI does.
+  -->
+  <PropertyGroup>
+    <WebAppDir>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', 'web'))</WebAppDir>
+    <WebDistDir>$([MSBuild]::NormalizeDirectory('$(WebAppDir)', 'dist'))</WebDistDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <WebAppSource Include="$(WebAppDir)src\**\*;$(WebAppDir)index.html;$(WebAppDir)package.json;$(WebAppDir)package-lock.json;$(WebAppDir)vite.config.ts" />
+  </ItemGroup>
+
+  <Target Name="BuildWebApp" Condition="'$(SkipWebBuild)' != 'true'" Inputs="@(WebAppSource)" Outputs="$(WebDistDir)index.html">
+    <Exec Command="npm ci" WorkingDirectory="$(WebAppDir)" Condition="!Exists('$(WebAppDir)node_modules')" />
+    <Exec Command="npm run build" WorkingDirectory="$(WebAppDir)" />
+  </Target>
+
+  <!-- Items are added inside a target so files produced by BuildWebApp in this same build are picked up. -->
+  <Target Name="EmbedWebApp" BeforeTargets="BeforeBuild" DependsOnTargets="BuildWebApp">
+    <Error Condition="!Exists('$(WebDistDir)index.html')" Text="web/dist/index.html is missing. Run 'npm ci' and 'npm run build' in web/, or build without -p:SkipWebBuild=true." />
+    <!-- Metadata is qualified with WebDistFile so batching never touches other EmbeddedResource items. -->
+    <ItemGroup>
+      <WebDistFile Include="$(WebDistDir)**\*" />
+      <EmbeddedResource Include="@(WebDistFile)" LogicalName="MetadataGrid.App/%(WebDistFile.RecursiveDir)%(WebDistFile.Filename)%(WebDistFile.Extension)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

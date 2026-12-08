@@ -1,0 +1,18 @@
+---
+name: "Metadata Grid"
+guid: "5e7923ff-3f91-4b92-97d4-a1bf6c782290"
+version: "0.1.0.0"
+targetAbi: "12.0.0.0"
+framework: "net10.0"
+overview: "Spreadsheet-style bulk metadata editor with CSV import and export"
+description: >
+  Adds a Metadata Grid page to the admin dashboard: browse a library or folder
+  in a spreadsheet-style grid, copy ranges, and export to CSV. Later versions
+  add safe bulk editing (only edited fields change) and CSV import with a
+  dry run.
+category: "Metadata"
+owner: "raguilaru"
+artifacts:
+  - "Jellyfin.Plugin.MetadataGrid.dll"
+changelog: >
+  0.1.0: read-only grid with library and folder picker, CSV export.

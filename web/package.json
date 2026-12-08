@@ -1,0 +1,30 @@
+{
+  "name": "jellyfin-metadata-grid-web",
+  "version": "0.1.0",
+  "description": "Browser app of the Jellyfin Metadata Grid plugin: spreadsheet-style bulk metadata editing with CSV import/export",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "papaparse": "5.7.1",
+    "preact": "11.3.0",
+    "tabulator-tables": "6.7.1"
+  },
+  "devDependencies": {
+    "@jellyfin/sdk": "1.0.2",
+    "@preact/preset-vite": "2.10.6",
+    "@types/papaparse": "5.5.2",
+    "@types/tabulator-tables": "6.3.6",
+    "typescript": "5.9.3",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}

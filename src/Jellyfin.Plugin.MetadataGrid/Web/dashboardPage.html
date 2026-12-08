@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Metadata Grid</title>
+</head>
+<body>
+    <!--
+        Dashboard page of the Metadata Grid plugin (ADR 0003).
+
+        The app itself is a full-page Vite build served by the plugin at
+        /MetadataGrid/app/. This page only frames it and answers the app's
+        "ready" message with the signed-in admin's session from
+        window.ApiClient, so the app never reads the web client's storage.
+
+        Both sides check event.source and event.origin, and messages are only
+        ever posted to this page's own origin.
+    -->
+    <div id="MetadataGridPage" data-role="page" class="page type-interior pluginConfigurationPage" data-title="Metadata Grid">
+        <div data-role="content">
+            <iframe id="MetadataGridFrame" title="Metadata Grid"
+                style="display:block;width:100%;height:calc(100vh - 7em);min-height:480px;border:0;"></iframe>
+        </div>
+        <script type="text/javascript">
+            (function () {
+                'use strict';
+
+                var APP_SOURCE = 'jellyfin-metadata-grid-app';
+                var HOST_SOURCE = 'jellyfin-metadata-grid-host';
+                var page = document.querySelector('#MetadataGridPage');
+                var frame = page.querySelector('#MetadataGridFrame');
+
+                function appUrl() {
+                    var url = ApiClient.getUrl('MetadataGrid/app/');
+                    return url.charAt(url.length - 1) === '/' ? url : url + '/';
+                }
+
+                function onMessage(event) {
+                    if (event.origin !== window.location.origin) return;
+                    if (!frame.contentWindow || event.source !== frame.contentWindow) return;
+                    var data = event.data;
+                    if (!data || data.source !== APP_SOURCE || data.type !== 'ready') return;
+
+                    var api = window.ApiClient;
+                    frame.contentWindow.postMessage({
+                        source: HOST_SOURCE,
+                        type: 'session',
+                        serverAddress: api.serverAddress(),
+                        accessToken: api.accessToken(),
+                        userId: api.getCurrentUserId(),
+                        client: api.appName(),
+                        device: api.deviceName(),
+                        deviceId: api.deviceId(),
+                        version: api.appVersion()
+                    }, window.location.origin);
+                }
+
+                page.addEventListener('pageshow', function () {
+                    window.addEventListener('message', onMessage);
+                    if (!frame.getAttribute('src')) {
+                        frame.setAttribute('src', appUrl());
+                    }
+                });
+
+                page.addEventListener('pagehide', function () {
+                    window.removeEventListener('message', onMessage);
+                });
+            })();
+        </script>
+    </div>
+</body>
+</html>
