@@ -41,6 +41,9 @@ jobs:
         working-directory: web
         run: npm run build
 
+      - name: Packaging - test
+        run: node --test scripts/release/*.test.mjs
+
       - name: Plugin - build and test
         run: dotnet test --solution Jellyfin.Plugin.MetadataGrid.slnx -c Release -p:SkipWebBuild=true
 

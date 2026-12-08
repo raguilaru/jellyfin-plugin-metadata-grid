@@ -11,7 +11,17 @@ It exists because the desktop tool it replaces lost data on every save. This plu
 | 1 | Plugin with embedded app, standalone sign-in, library/folder picker, read-only grid, CSV export, CI | done |
 | 2 | Editing in the grid with undo; bulk add/remove of genres, tags and studios; safe save with conflict checks, locks and backups | done |
 | 3 | CSV import with a before/after diff and a dry run; copy a folder's metadata to its children; reports (distinct genres, tags, studios, people, years) | planned |
-| 4 | Release packaging and a plugin catalogue on GitHub Pages | planned |
+| 4 | Release packaging and a plugin repository on GitHub Pages | built; first release pending |
+
+## Installing
+
+Requires a **Jellyfin 12.x** server and an administrator account. In short: **Dashboard → Plugins → Manage Repositories → New Repository**, add
+
+```
+https://raguilaru.github.io/jellyfin-plugin-metadata-grid/manifest.json
+```
+
+then install **Metadata Grid** from **Plugins → Available** and restart the server. The [install guide](docs/install.md) has the details, a manual install from a release zip (Docker, Raspberry Pi, Linux, Windows, macOS), uninstalling and troubleshooting.
 
 ## Using it
 
@@ -31,7 +41,6 @@ In the app:
 - **Save…** lists what will be saved and warns when the server will also change other items (a series' rating and tags go down to its seasons and episodes). By default it **locks** the edited fields so a metadata refresh does not overwrite them.
 - Each item is read fresh just before it is written, and only the edited fields change. If someone changed a field on the server since you loaded it, that item is skipped and reported; save again to overwrite. A **backup** of every item is kept in this browser before it is written: download it, and the save log, from the save dialog or from **Backups** ([ADR 0005](docs/adr/0005-safe-save.md), [ADR 0010](docs/adr/0010-edits-and-backups-stay-in-the-browser.md)).
 
-Until milestone 4 ships a catalogue, install by copying `Jellyfin.Plugin.MetadataGrid.dll` (from a CI run's artifact or a local build) into a folder such as `plugins/Metadata Grid_0.1.0.0/` in the server's data directory and restarting. **Try it on a test server first.**
 
 ## Development
 
@@ -64,6 +73,21 @@ cd web && npm run test:integration           # write tests; they refuse any serv
 
 To click through the app against it, run the dev server and sign in to `http://127.0.0.1:8097` with the credentials from that file. The dashboard page is at `http://127.0.0.1:8097/web/#/configurationpage?name=MetadataGrid`.
 
+### Releasing
+
+1. Add a `## X.Y.Z` section to [CHANGELOG.md](CHANGELOG.md) (it becomes the release notes and the catalogue changelog) and set the same version in `Directory.Build.props`.
+2. Merge to `main`, then tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. The [Release workflow](.github/workflows/release.yml) builds and tests, publishes `metadata-grid_X.Y.Z.0.zip` as a GitHub release and adds it to `manifest.json` on the `gh-pages` branch ([ADR 0009](docs/adr/0009-releases-and-plugin-repository.md)). After the very first release, turn on GitHub Pages for the `gh-pages` branch (Settings → Pages).
+
+To build a package locally without publishing anything:
+
+```bash
+node --test scripts/release/*.test.mjs
+dotnet publish src/Jellyfin.Plugin.MetadataGrid -c Release -o artifacts/plugin
+node scripts/release/package.mjs --version 0.2.0 --dll artifacts/plugin/Jellyfin.Plugin.MetadataGrid.dll \
+  --out artifacts/release --source-url https://example.invalid/metadata-grid_0.2.0.0.zip
+```
+
 `dotnet build` runs `npm run build` in `web/` and embeds `web/dist` in the DLL. Pass `-p:SkipWebBuild=true` when `web/dist` is already built, as CI does.
 
 ### Layout
@@ -74,8 +98,9 @@ To click through the app against it, run the dev server and sign in to `http://1
 | `tests/Jellyfin.Plugin.MetadataGrid.Tests/` | C# tests: the DLL contains the web build, the controller serves it |
 | `web/` | TypeScript, Vite, Preact, Tabulator, Papa Parse; `test/` unit tests, `test-integration/` write tests |
 | `scripts/test-server/` | The throwaway Jellyfin for write tests, with its fixtures |
+| `scripts/release/` | Release packaging: zip, `meta.json`, repository manifest; `plugin.json` holds the catalogue metadata |
+| `docs/install.md` | Install guide for server owners |
 | `docs/adr/` | Architecture decision records |
-| `build.yaml` | `jprm` metadata |
 | `.github/workflows/` | CI |
 
 ## Licence

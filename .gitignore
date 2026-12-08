@@ -17,3 +17,6 @@ web/.env.*.local
 
 # Throwaway test server data
 .test-server/
+
+# Personal Claude Code settings (launch configs, local permissions); not part of the project.
+.claude/

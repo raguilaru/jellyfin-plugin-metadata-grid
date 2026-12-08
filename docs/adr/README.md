@@ -10,5 +10,5 @@
 | [0006](0006-one-column-registry.md) | One column registry, keyed by API property names |
 | [0007](0007-csv-format.md) | CSV format |
 | [0008](0008-development-never-writes-to-the-real-library.md) | Development never writes to the real library |
-| [0009](0009-packaging-with-jprm.md) | Packaging with jprm and a GitHub Pages catalogue |
+| [0009](0009-releases-and-plugin-repository.md) | Releases on GitHub, plugin repository manifest on GitHub Pages |
 | [0010](0010-edits-and-backups-stay-in-the-browser.md) | Pending edits and backups stay in the browser |

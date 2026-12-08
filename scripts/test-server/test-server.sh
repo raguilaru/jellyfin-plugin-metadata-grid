@@ -37,8 +37,10 @@ media() {
 }
 
 install_plugin() {
-  local target="$DIR/config/plugins/MetadataGrid_0.1.0.0"
+  local target="$DIR/config/plugins/MetadataGrid_dev"
   if [ -f "$PLUGIN_DLL" ]; then
+    # One copy only: drop versions installed from the catalogue or by hand.
+    rm -rf "$DIR/config/plugins/"MetadataGrid_* "$DIR/config/plugins/Metadata Grid_"*
     mkdir -p "$target"
     cp "$PLUGIN_DLL" "$target/"
     echo "Installed plugin from $PLUGIN_DLL"
