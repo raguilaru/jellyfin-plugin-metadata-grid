@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { csvFilename, rowsToCsv, type CsvDelimiter } from './csv/csv-format';
+import type { ImportChange } from './csv/csv-import';
 import { downloadText } from './csv/download';
+import { ImportDialog } from './csv/import-dialog';
 import { BulkEditDialog } from './edits/bulk-dialog';
+import { CopyDialog } from './edits/copy-dialog';
+import { ancestorIds } from './edits/copy-to-children';
 import { EditStore } from './edits/edit-store';
 import { countElsewhere, editsKey, forgetEdits, persistEdits, readPersistedEdits } from './edits/persist';
-import { COLUMNS, toGridRow } from './grid/columns';
+import { COLUMNS, columnByKey, toGridRow } from './grid/columns';
 import { EMPTY_OPTIONS, loadEditorOptions, withRowValues, type EditorOptions } from './grid/editor-options';
 import { MetadataGrid, type GridHandle } from './grid/metadata-grid';
 import { normalizeList } from './grid/values';
 import { loadAllItems, type LoadProgress } from './library/item-query';
 import { LibraryPicker, type LoadRequest } from './library/library-picker';
+import { ReportsDialog } from './reports/reports-dialog';
 import { BackupsDialog } from './save/backups-dialog';
 import { SaveDialog } from './save/save-dialog';
 import { isAdministrator, type Session } from './session/session';
@@ -24,9 +29,11 @@ type Loaded = {
   store: EditStore;
   options: EditorOptions;
   ids: ReadonlySet<string>;
+  /** Per item, the folders it sits in (season, album, series), nearest first. */
+  ancestors: ReadonlyMap<string, readonly string[]>;
 };
 
-type Dialog = 'bulk' | 'save' | 'backups' | null;
+type Dialog = 'bulk' | 'copy' | 'import' | 'reports' | 'save' | 'backups' | null;
 
 const DELIMITER_KEY = 'metadataGrid.csvDelimiter';
 const EMPTY_STORE = new EditStore([]);
@@ -152,7 +159,8 @@ export function Workspace({ session, onSignOut }: Props) {
         }
         persistEdits(persistKey, store, ids);
       }
-      setLoaded({ request, store, options: withRowValues(options, rows), ids });
+      const ancestors = new Map(items.map((item) => [item.Id ?? '', ancestorIds(item)]));
+      setLoaded({ request, store, options: withRowValues(options, rows), ids, ancestors });
     } catch (e) {
       if (!controller.signal.aborted) setError(`Loading failed: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
@@ -167,6 +175,15 @@ export function Workspace({ session, onSignOut }: Props) {
     const active = grid.current?.getActiveRows() ?? store.effectiveRows();
     const csv = rowsToCsv(active, COLUMNS, delimiter);
     downloadText(csvFilename(loaded?.request.label || 'items', new Date()), csv, 'text/csv;charset=utf-8');
+  }
+
+  /** Makes list values that arrived by import pickable in the cell editors without rebuilding the grid. */
+  function learnListValues(changes: readonly ImportChange[]) {
+    if (!loaded) return;
+    for (const change of changes) {
+      if (columnByKey(change.key)?.kind !== 'list' || !Array.isArray(change.after)) continue;
+      loaded.options.lists[change.key] = normalizeList([...(loaded.options.lists[change.key] ?? []), ...(change.after as string[])]);
+    }
   }
 
   function chooseDelimiter(value: CsvDelimiter) {
@@ -246,6 +263,14 @@ export function Workspace({ session, onSignOut }: Props) {
         <button type="button" disabled={rowCount === 0} onClick={exportCsv}>
           Export CSV
         </button>
+        {admin && (
+          <button type="button" disabled={rowCount === 0} title={rowCount === 0 ? 'Load the items the file is for first' : undefined} onClick={() => setDialog('import')}>
+            Import CSV…
+          </button>
+        )}
+        <button type="button" disabled={rowCount === 0} onClick={() => setDialog('reports')}>
+          Reports…
+        </button>
       </section>
 
       {admin && loaded && (
@@ -258,6 +283,9 @@ export function Workspace({ session, onSignOut }: Props) {
           </button>
           <button type="button" disabled={rowCount === 0} onClick={() => setDialog('bulk')}>
             Bulk edit…
+          </button>
+          <button type="button" disabled={rowCount === 0} onClick={() => setDialog('copy')}>
+            Copy to children…
           </button>
           <span class="spacer" />
           {pendingCells > 0 ? (
@@ -350,6 +378,41 @@ export function Workspace({ session, onSignOut }: Props) {
             loaded.options.lists[field] = normalizeList([...(loaded.options.lists[field] ?? []), ...values]);
             setNotice(`${field} changed on ${plural(changedItems, 'item', 'items')}. Nothing is saved until you save.`);
           }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'copy' && loaded && (
+        <CopyDialog
+          session={session}
+          store={loaded.store}
+          folder={loaded.request.parent.itemType ? loaded.request.parent : null}
+          selectedIds={grid.current?.getSelectedRowIds() ?? []}
+          shownIds={grid.current?.getActiveRowIds() ?? [...loaded.ids]}
+          ancestors={loaded.ancestors}
+          onApplied={(cells, items) =>
+            setNotice(`Copied ${plural(cells, 'field', 'fields')} to ${plural(items, 'item', 'items')}. Nothing is saved until you save.`)
+          }
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'import' && loaded && (
+        <ImportDialog
+          store={loaded.store}
+          onApplied={(changes, items, filename) => {
+            learnListValues(changes);
+            setNotice(
+              `Imported ${plural(changes.length, 'change', 'changes')} on ${plural(items, 'item', 'items')} from ${filename}. Nothing is saved until you save.`,
+            );
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'reports' && loaded && (
+        <ReportsDialog
+          session={session}
+          rows={grid.current?.getActiveRows() ?? loaded.store.effectiveRows()}
+          label={loaded.request.label}
+          delimiter={delimiter}
           onClose={() => setDialog(null)}
         />
       )}

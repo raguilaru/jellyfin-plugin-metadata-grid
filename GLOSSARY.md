@@ -28,6 +28,22 @@ _Avoid_: Dirty cell
 Adding or removing genres, tags or studios on many items at once, as one edit per item.
 _Avoid_: Batch update
 
+**Import**:
+Reading a CSV file into edits on the loaded items, after a dry run that shows each change. Nothing is saved by importing.
+_Avoid_: Upload, sync
+
+**Dry run**:
+Working out and showing what an import would change, without changing anything.
+_Avoid_: Preview, simulation
+
+**Copy to children**:
+Copying fields from a folder to the items inside it, as edits.
+_Avoid_: Inherit, propagate (the server's own copying is a cascade)
+
+**Report**:
+The distinct values of one field across items, with how many items have each.
+_Avoid_: Statistics, summary
+
 **Safe save**:
 Writing edits by re-reading the item, applying only its edits, and sending the whole item back, so nothing else changes.
 _Avoid_: Update, apply

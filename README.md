@@ -2,7 +2,7 @@
 
 <img src="assets/icon.png" alt="Metadata Grid icon: a spreadsheet with a selected cell and a mouse pointer" width="480">
 
-A Jellyfin **12.x** server plugin that gives administrators a browser-based, spreadsheet-style bulk metadata editor: a grid of library items you can edit, plus CSV export and (soon) import.
+A Jellyfin **12.x** server plugin that gives administrators a browser-based, spreadsheet-style bulk metadata editor: a grid of library items you can edit, CSV export and import, and reports of the genres, tags, studios, people and years in use.
 
 It exists because the desktop tool it replaces lost data on every save. This plugin's rule is the opposite: a save changes only the fields you edited, on the items you edited, and nothing else ([ADR 0005](docs/adr/0005-safe-save.md)).
 
@@ -12,7 +12,7 @@ It exists because the desktop tool it replaces lost data on every save. This plu
 | --- | --- | --- |
 | 1 | Plugin with embedded app, standalone sign-in, library/folder picker, read-only grid, CSV export, CI | done |
 | 2 | Editing in the grid with undo; bulk add/remove of genres, tags and studios; safe save with conflict checks, locks and backups | done |
-| 3 | CSV import with a before/after diff and a dry run; copy a folder's metadata to its children; reports (distinct genres, tags, studios, people, years) | planned |
+| 3 | CSV import with a before/after diff and a dry run; copy a folder's metadata to its children; reports (distinct genres, tags, studios, people, years) | done |
 | 4 | Release packaging and a plugin repository on GitHub Pages | done (v0.2.0) |
 
 ## Installing
@@ -34,11 +34,14 @@ In the app:
 1. Pick a **library**, optionally narrow it to a **folder** (a series, season or collection), and tick the item **types** to list.
 2. **Load items.** The grid filters per column (type in the header), sorts, and copies selected ranges with Ctrl/⌘+C.
 3. **Export CSV** writes the rows currently shown, with unsaved changes. Choose *Comma, 7.8* or *Semicolon, 7,8* (what Excel expects in Denmark and much of Europe). See [ADR 0007](docs/adr/0007-csv-format.md) for the format.
+4. **Reports…** lists the distinct genres, tags, studios, people or years of the shown rows, with how many items have each, and flags values spelled more than one way (`Drama` and `drama`). Export a report as CSV.
 
 ### Editing (administrators)
 
 - **Double-click** a cell to edit it. Select a range and **paste** (cells copied from a spreadsheet work; separate several genres, tags or studios with `|`), drag the **fill handle** at the range's corner, or press **Delete** to clear. Values that do not fit a column (a year of `abc`, a rating of 11) are refused with a message.
 - **Bulk edit…** adds or removes genres, tags or studios on the selected rows or on all shown rows.
+- **Copy to children…** copies chosen fields (genres, rating, studios…) from a folder to the items inside it: from the loaded folder to the shown rows, or from selected series, seasons and albums to their loaded episodes and tracks. Genres, tags and studios can be added to each item's own or replace them; a field the folder has no value for is left alone.
+- **Import CSV…** reads a file exported from the app and edited in a spreadsheet. Rows are matched by `Id` and columns by name; an empty cell leaves a field unchanged and `<clear>` empties it. A dry run shows every change (now → from the file), values that do not fit, and rows for items that are not loaded; untick a column to leave it out. Applying makes unsaved changes, saved like any other.
 - Edited cells are highlighted until saved. **Undo**/**Redo** (Ctrl/⌘+Z, Ctrl/⌘+Shift+Z) step through edits; **Discard** drops them all. Unsaved edits are kept in this browser, so a reload does not lose them.
 - **Save…** lists what will be saved and warns when the server will also change other items (a series' rating and tags go down to its seasons and episodes). By default it **locks** the edited fields so a metadata refresh does not overwrite them.
 - Each item is read fresh just before it is written, and only the edited fields change. If someone changed a field on the server since you loaded it, that item is skipped and reported; save again to overwrite. A **backup** of every item is kept in this browser before it is written: download it, and the save log, from the save dialog or from **Backups** ([ADR 0005](docs/adr/0005-safe-save.md), [ADR 0010](docs/adr/0010-edits-and-backups-stay-in-the-browser.md)).

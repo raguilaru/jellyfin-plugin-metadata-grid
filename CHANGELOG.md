@@ -2,6 +2,13 @@
 
 Versions follow [semantic versioning](https://semver.org); the plugin's four-part version is this plus `.0`. Each release's notes, in the plugin catalogue and on GitHub, come from its section here.
 
+## Unreleased
+
+- Import CSV: bring back a file exported from the app and edited in a spreadsheet. A dry run shows every change before anything happens; rows are matched by Id, an empty cell leaves a field unchanged and `<clear>` empties it. The changes become unsaved changes, saved like any other.
+- Copy to children: copy genres, ratings, studios and other fields from a series, season, album or the loaded folder to the items inside it.
+- Reports: the distinct genres, tags, studios, people or years of the shown items, with counts and values spelled more than one way. Exportable as CSV.
+- CSV export: text that a spreadsheet would run as a formula (starting with `=`, `+`, `-` or `@`) is written with a leading `'`; import removes it again.
+
 ## 0.2.1 - 2026-12-08
 
 - Fix: saving an item that has trickplay images (scrubbing thumbnails) failed with HTTP 500 and changed nothing. Saves now leave out the display-only fields the server never reads.

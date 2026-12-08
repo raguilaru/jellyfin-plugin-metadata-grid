@@ -107,3 +107,13 @@ td.actions { margin: 0; justify-content: flex-start; }
 .save-problems li.conflict strong { color: #ffd479; }
 table.runs { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.runs th, table.runs td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+
+/* Import, copy and report dialogs */
+.scroll { max-height: 34vh; overflow: auto; border: 1px solid var(--border); border-radius: 4px; }
+.scroll.tall { max-height: 52vh; }
+.scroll table.runs th { position: sticky; top: 0; background: var(--panel, #1f1f1f); }
+.choice.columns { gap: 4px 16px; }
+ul.problems { margin: 6px 0 0; padding: 6px 6px 6px 24px; font-size: 13px; }
+table.runs .num { text-align: right; }
+table.runs tr.variant td:first-child { color: #ffd479; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }

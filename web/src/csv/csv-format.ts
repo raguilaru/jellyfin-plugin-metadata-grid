@@ -9,13 +9,29 @@ import type { CellValue, ColumnDef, GridRow, ValueKind } from '../grid/columns';
  * - Comma-delimited files write decimals with a point (`7.8`); semicolon-
  *   delimited files, the Danish/European Excel convention, with a comma (`7,8`).
  * - Multi-value cells are joined with `|`. Dates are `YYYY-MM-DD`.
- * - An empty cell is an empty value here; on import it will mean "leave
+ * - An empty cell is an empty value here; on import it means "leave
  *   unchanged" (ADR 0007).
+ * - Text that a spreadsheet would run as a formula gets a leading `'`, which
+ *   import takes off again.
  */
 export type CsvDelimiter = ',' | ';';
 
 export const LIST_SEPARATOR = '|';
 export const BOM = '﻿';
+
+/** What makes Excel, Numbers or LibreOffice read a cell as a formula ("CSV injection"). */
+const FORMULA_START = /^[=+\-@\t\r]/;
+const FORMULA_GUARD = "'";
+
+/** Metadata comes from the internet: text that would start a formula is written with a leading `'`. */
+export function guardFormula(text: string): string {
+  return FORMULA_START.test(text) ? `${FORMULA_GUARD}${text}` : text;
+}
+
+/** Undoes `guardFormula`, so an exported file imports back exactly. */
+export function unguardFormula(text: string): string {
+  return text.startsWith(FORMULA_GUARD) && FORMULA_START.test(text.slice(1)) ? text.slice(1) : text;
+}
 
 export function decimalSeparatorFor(delimiter: CsvDelimiter): '.' | ',' {
   return delimiter === ';' ? ',' : '.';
@@ -23,13 +39,13 @@ export function decimalSeparatorFor(delimiter: CsvDelimiter): '.' | ',' {
 
 export function formatCell(value: CellValue, kind: ValueKind, decimalSeparator: '.' | ','): string {
   if (value === null || value === undefined) return '';
-  if (Array.isArray(value)) return value.join(LIST_SEPARATOR);
+  if (Array.isArray(value)) return guardFormula(value.join(LIST_SEPARATOR));
   if (typeof value === 'boolean') return value ? 'true' : 'false';
   if (typeof value === 'number') {
     const textValue = String(value);
     return kind === 'decimal' && decimalSeparator === ',' ? textValue.replace('.', ',') : textValue;
   }
-  return String(value);
+  return guardFormula(String(value));
 }
 
 export function rowsToCsv(rows: readonly GridRow[], columns: readonly ColumnDef[], delimiter: CsvDelimiter): string {
