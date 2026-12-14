@@ -27,8 +27,8 @@ const movie: GridRow = {
 const episode: GridRow = { ...movie, Id: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2', Type: 'Episode', Name: 'Pilot', OriginalTitle: null, Tags: [], CommunityRating: null };
 const loaded = new Map([movie, episode].map((r) => [r.Id, r]));
 
-function plan(csv: string, rows: ReadonlyMap<string, GridRow> = loaded): ImportPlan {
-  const result = planImport(readCsv(csv), rows);
+function plan(csv: string, rows: ReadonlyMap<string, GridRow> = loaded, emptyMeansClear = false): ImportPlan {
+  const result = planImport(readCsv(csv), rows, { emptyMeansClear });
   if (!result.ok) throw new Error(result.error);
   return result.plan;
 }
@@ -48,7 +48,7 @@ describe('importing a file exported from the same items', () => {
     expect(p.problems).toEqual([]);
     expect(p.changes).toEqual([]);
     expect(p.matched).toBe(2);
-    expect(p.readOnlyColumns).toEqual(['Type', 'SeriesName', 'ParentIndexNumber', 'IndexNumber', 'LockData', 'Path']);
+    expect(p.readOnlyColumns).toEqual(['Type', 'SeriesName', 'ParentIndexNumber', 'IndexNumber', 'Path']);
     expect(p.unknownColumns).toEqual([]);
   });
 });
@@ -74,6 +74,32 @@ describe('planImport', () => {
     expect(plan(csv).changes).toEqual([
       { id: movie.Id, key: 'Tags', before: ['@home'], after: [] },
       { id: movie.Id, key: 'CommunityRating', before: 7.8, after: null },
+    ]);
+  });
+
+  it('counts the empty cells it left unchanged', () => {
+    const csv = `Id,Tags,Overview,CommunityRating\r\n${movie.Id},,,\r\n${episode.Id},x,,\r\n`;
+    expect(plan(csv).emptyCells).toBe(5);
+  });
+
+  it('empties fields from empty cells when asked, except fields that cannot be empty', () => {
+    const csv = `Id,Name,Tags,Overview,CommunityRating,LockData\r\n${movie.Id},,,,,\r\n`;
+    const p = plan(csv, loaded, true);
+    expect(p.changes).toEqual([
+      { id: movie.Id, key: 'Tags', before: ['@home'], after: [] },
+      { id: movie.Id, key: 'Overview', before: movie.Overview, after: null },
+      { id: movie.Id, key: 'CommunityRating', before: 7.8, after: null },
+    ]);
+    expect(p.problems).toEqual([]);
+    expect(p.emptyCells).toBe(2);
+  });
+
+  it('reads the Locked column, in any of the spellings a spreadsheet writes', () => {
+    const csv = `Id,Locked\r\n${movie.Id},TRUE\r\n${episode.Id},false\r\n`;
+    expect(plan(csv).changes).toEqual([{ id: movie.Id, key: 'LockData', before: false, after: true }]);
+    expect(plan(`Id,LockData\r\n${movie.Id},Yes\r\n`).changes).toEqual([{ id: movie.Id, key: 'LockData', before: false, after: true }]);
+    expect(plan(`Id,LockData\r\n${movie.Id},<clear>\r\n`).problems).toEqual([
+      { row: 2, id: movie.Id, key: 'LockData', message: 'Locked: must be yes or no' },
     ]);
   });
 

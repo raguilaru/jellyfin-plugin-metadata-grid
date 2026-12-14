@@ -224,7 +224,18 @@ export const COLUMNS: readonly ColumnDef[] = [
     read: (i) => text(i.PreferredMetadataCountryCode),
     write: (i, v) => void (i.PreferredMetadataCountryCode = asText(v)),
   }),
-  column({ key: 'LockData', title: 'Locked', kind: 'boolean', width: 80, read: (i) => i.LockData ?? false }),
+  column({
+    key: 'LockData',
+    title: 'Locked',
+    kind: 'boolean',
+    editable: true,
+    width: 80,
+    // The whole-item lock: a metadata refresh skips the item entirely. On a folder the
+    // server sets it on everything inside (ADR 0005), which the save dialog warns about.
+    read: (i) => i.LockData ?? false,
+    write: (i, v) => void (i.LockData = v === true),
+    validate: (v) => (v === null ? 'must be yes or no' : null),
+  }),
   column({ key: 'Path', title: 'Path', kind: 'text', width: 320, read: (i) => text(i.Path) }),
 ];
 
@@ -242,7 +253,7 @@ export function toGridRow(item: BaseItemDto, columns: readonly ColumnDef[] = COL
 export function displayValue(value: CellValue): string {
   if (value === null) return '';
   if (Array.isArray(value)) return value.join(', ');
-  if (typeof value === 'boolean') return value ? 'Yes' : '';
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   return String(value);
 }
 

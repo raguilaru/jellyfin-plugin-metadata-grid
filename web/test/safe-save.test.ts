@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BaseItemDto } from '../src/jellyfin/types';
-import { buildUpdateBody, cascadeWarnings, NEVER_SENT, planSave, SET_ONLY_WHEN_SENT } from '../src/save/safe-save';
+import { buildUpdateBody, cascadeWarnings, lockCascades, NEVER_SENT, planSave, SET_ONLY_WHEN_SENT } from '../src/save/safe-save';
 
 const fresh: BaseItemDto = {
   Id: 'm1',
@@ -129,6 +129,16 @@ describe('planSave', () => {
     expect(plan.kind === 'update' && plan.body.LockedFields).toEqual(['Name', 'Overview']);
   });
 
+  it('locks and unlocks the whole item, without touching its locked fields', () => {
+    const unlock = planSave(fresh, { id: 'm1', original: { LockData: true }, values: { LockData: false } }, { lockEditedFields: true });
+    expect(unlock.kind === 'update' && unlock.body).toMatchObject({ LockData: false, Name: 'Test Movie' });
+    expect(unlock.kind === 'update' && unlock.locked).toEqual([]);
+    expect(unlock.kind === 'update' && 'LockedFields' in unlock.body).toBe(false);
+    const unlocked = { ...fresh, LockData: undefined };
+    const lock = planSave(unlocked, { id: 'm1', original: { LockData: false }, values: { LockData: true } }, noLocks);
+    expect(lock.kind === 'update' && lock.body.LockData).toBe(true);
+  });
+
   it('refuses fields that are not editable', () => {
     expect(() => planSave(fresh, { id: 'm1', original: { Path: '/a' }, values: { Path: '/b' } }, noLocks)).toThrow(/cannot be saved/);
   });
@@ -146,6 +156,25 @@ describe('cascadeWarnings', () => {
     ).toEqual([
       { id: 's', type: 'Series', fields: ['Name', 'Tags'] },
       { id: 'se', type: 'Season', fields: ['OfficialRating'] },
+    ]);
+  });
+});
+
+describe('lockCascades', () => {
+  it('lists every folder whose Locked changes, together, and ignores other edits and leaf items', () => {
+    expect(
+      lockCascades([
+        { id: 's', type: 'Series', values: { LockData: true } },
+        { id: 'se', type: 'Season', values: { LockData: false, Tags: [] } },
+        { id: 'b', type: 'BoxSet', values: { LockData: true } },
+        { id: 'a', type: 'MusicAlbum', values: { Tags: [] } },
+        { id: 'm', type: 'Movie', values: { LockData: true } },
+        { id: 'x', type: null, values: { LockData: true } },
+      ]),
+    ).toEqual([
+      { id: 's', type: 'Series', locked: true },
+      { id: 'se', type: 'Season', locked: false },
+      { id: 'b', type: 'BoxSet', locked: true },
     ]);
   });
 });

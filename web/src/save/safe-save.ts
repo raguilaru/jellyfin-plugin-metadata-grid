@@ -151,3 +151,38 @@ export function cascadeWarnings(items: readonly { id: string; type: string | nul
   }
   return warnings;
 }
+
+/**
+ * Item types that contain other items. Changing LockData on one makes the
+ * server set the same lock on everything inside it, at any depth, including
+ * a collection's movies (ADR 0005).
+ */
+const FOLDER_TYPES = new Set([
+  'AggregateFolder',
+  'BoxSet',
+  'CollectionFolder',
+  'Folder',
+  'ManualPlaylistsFolder',
+  'MusicAlbum',
+  'MusicArtist',
+  'PhotoAlbum',
+  'Playlist',
+  'PlaylistsFolder',
+  'Season',
+  'Series',
+  'UserView',
+]);
+
+export type LockCascade = { id: string; type: string; locked: boolean };
+
+/**
+ * Folders whose Locked edit the server copies to everything inside them. The
+ * save dialog shows them together, in one warning, before anything is saved.
+ */
+export function lockCascades(
+  items: readonly { id: string; type: string | null; values: Readonly<Record<string, CellValue>> }[],
+): LockCascade[] {
+  return items
+    .filter((i) => i.type !== null && FOLDER_TYPES.has(i.type) && 'LockData' in i.values)
+    .map((i) => ({ id: i.id, type: i.type!, locked: i.values.LockData === true }));
+}

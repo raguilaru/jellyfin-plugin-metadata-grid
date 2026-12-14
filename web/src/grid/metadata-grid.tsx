@@ -86,6 +86,8 @@ function editorFor(c: ColumnDef, options: EditorOptions): Partial<ColumnDefiniti
       } as Partial<ColumnDefinition>;
     case 'longText':
       return { editor: 'textarea', editorParams: { verticalNavigation: 'editor' } } as Partial<ColumnDefinition>;
+    case 'boolean':
+      return { editor: 'tickCross' };
     case 'date':
       return { editor: 'date' };
     case 'integer':
@@ -133,7 +135,14 @@ export function toTabulatorColumn(
         accessorClipboard: (value: CellValue) => (Array.isArray(value) ? value.join('|') : value),
       };
     case 'boolean':
-      return { ...base, formatter: 'tickCross', formatterParams: { crossElement: false }, hozAlign: 'center' };
+      return {
+        ...base,
+        formatter: (cell) => {
+          markEdited(cell);
+          return textNode(cell.getValue() === true ? '✓' : '');
+        },
+        hozAlign: 'center',
+      };
     default:
       return {
         ...base,

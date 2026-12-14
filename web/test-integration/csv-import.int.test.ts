@@ -5,7 +5,7 @@ import { EditStore } from '../src/edits/edit-store';
 import { COLUMNS, toGridRow } from '../src/grid/columns';
 import { buildUpdateBody } from '../src/save/safe-save';
 import { runSave } from '../src/save/save-runner';
-import { comparable, connectToTestServer, itemNamed, type TestServer } from './server';
+import { comparable, connectToTestServer, itemNamed, itemsOfType, type TestServer } from './server';
 
 let server: TestServer;
 
@@ -49,6 +49,48 @@ describe('importing an edited CSV file and saving it', () => {
     } finally {
       const now = await server.client.getItem(server.userId, before.Id!);
       await server.client.updateItem(now.Id!, { ...buildUpdateBody(now, { Overview: before.Overview ?? null }), Tags: before.Tags ?? [] });
+    }
+  });
+});
+
+describe('importing Locked=TRUE for a series', () => {
+  // A whole-item lock on a folder is copied by the server to everything inside it (ADR 0005).
+  it('locks the series and, through the server, its seasons and episodes', async () => {
+    const series = await itemNamed(server, 'Series', 'Test Show');
+    const children = await Promise.all(
+      [...(await itemsOfType(server, 'Season')), ...(await itemsOfType(server, 'Episode'))].map((i) => server.client.getItem(server.userId, i.Id!)),
+    );
+    expect([series, ...children].every((i) => !i.LockData)).toBe(true);
+    const row = toGridRow(series);
+
+    const result = planImport(readCsv(`Id;Locked\r\n${series.Id};TRUE\r\n`), new Map([[row.Id, row]]));
+    if (!result.ok) throw new Error(result.error);
+    expect(result.plan.changes).toEqual([{ id: row.Id, key: 'LockData', before: false, after: true }]);
+
+    const store = new EditStore([row]);
+    store.apply(result.plan.changes.map((c) => ({ id: c.id, key: c.key, value: c.after })));
+    try {
+      const log = await runSave({
+        client: server.client,
+        userId: server.userId,
+        store,
+        items: store.itemEdits(),
+        lockEditedFields: true,
+        backup: { put: async () => undefined },
+      });
+      expect(log.map((e) => e.status)).toEqual(['saved']);
+
+      const after = await server.client.getItem(server.userId, series.Id!);
+      expect(after.LockData).toBe(true);
+      expect(after.LockedFields).toEqual(series.LockedFields);
+      const { LockData: _l, ...restAfter } = comparable(after);
+      const { LockData: _l2, ...restBefore } = comparable(series);
+      expect(restAfter).toEqual(restBefore);
+      for (const child of children) expect((await server.client.getItem(server.userId, child.Id!)).LockData).toBe(true);
+    } finally {
+      // Unlocking the series unlocks its children the same way.
+      const now = await server.client.getItem(server.userId, series.Id!);
+      await server.client.updateItem(now.Id!, { ...buildUpdateBody(now, {}), LockData: false });
     }
   });
 });

@@ -10,7 +10,9 @@ import { BOM, unguardFormula } from './csv-format';
  *
  * - Rows are matched by `Id`, columns by header (the field's key, or the title
  *   the grid shows). Unknown and read-only columns are ignored.
- * - An empty cell leaves the field unchanged; `<clear>` empties it.
+ * - An empty cell leaves the field unchanged; `<clear>` empties it. With
+ *   `emptyMeansClear` (opt-in in the dialog) an empty cell empties the field
+ *   too, except in fields that cannot be empty (Name, Locked).
  * - Values follow the grid's rules: `|` between list values, `YYYY-MM-DD`
  *   dates, `7.8` or `7,8` decimals.
  */
@@ -39,6 +41,13 @@ export type ImportPlan = {
   /** Headers that match no field. */
   unknownColumns: string[];
   changes: ImportChange[];
+  /** Empty cells of matched rows in imported columns that were left unchanged. */
+  emptyCells: number;
+};
+
+export type ImportOptions = {
+  /** Treat an empty cell like `<clear>`. Off by default: an exported file then re-imports as a no-op (ADR 0007). */
+  emptyMeansClear?: boolean;
 };
 
 export type ImportResult = { ok: true; plan: ImportPlan } | { ok: false; error: string };
@@ -71,7 +80,7 @@ export function normalizeId(text: string): string {
  * shows them (pending edits included), so a change is a difference from what
  * the person sees.
  */
-export function planImport(table: CsvTable, rows: ReadonlyMap<string, GridRow>): ImportResult {
+export function planImport(table: CsvTable, rows: ReadonlyMap<string, GridRow>, options: ImportOptions = {}): ImportResult {
   if (table.headers.length === 0) return { ok: false, error: 'The file is empty.' };
   const idIndex = table.headers.findIndex((h) => BY_HEADER.get(h.toLowerCase())?.key === 'Id');
   if (idIndex < 0) {
@@ -95,6 +104,9 @@ export function planImport(table: CsvTable, rows: ReadonlyMap<string, GridRow>):
   const changes: ImportChange[] = [];
   const firstRowOf = new Map<string, number>();
   let matched = 0;
+  let emptyCells = 0;
+  // Fields that refuse an empty value (Name, Locked): an empty cell leaves them unchanged even when it means clear.
+  const canBeEmpty = new Map(fields.map(({ column }) => [column.key, parseForColumn(column, null).ok]));
 
   table.rows.forEach((cells, i) => {
     const row = i + 2;
@@ -117,8 +129,11 @@ export function planImport(table: CsvTable, rows: ReadonlyMap<string, GridRow>):
     matched++;
     for (const { index, column } of fields) {
       const raw = cells[index] ?? '';
-      if (raw.trim() === '') continue;
-      const input = raw.trim().toLowerCase() === CLEAR_TOKEN ? null : unguardFormula(raw);
+      if (raw.trim() === '' && !(options.emptyMeansClear && canBeEmpty.get(column.key))) {
+        emptyCells++;
+        continue;
+      }
+      const input = raw.trim() === '' || raw.trim().toLowerCase() === CLEAR_TOKEN ? null : unguardFormula(raw);
       const parsed = parseForColumn(column, input);
       if (!parsed.ok) {
         problems.push({ row, id, key: column.key, message: parsed.error });
@@ -136,6 +151,6 @@ export function planImport(table: CsvTable, rows: ReadonlyMap<string, GridRow>):
   }));
   return {
     ok: true,
-    plan: { rowsRead: table.rows.length, matched, notLoaded, problems, columns, readOnlyColumns, unknownColumns, changes },
+    plan: { rowsRead: table.rows.length, matched, notLoaded, problems, columns, readOnlyColumns, unknownColumns, changes, emptyCells },
   };
 }
