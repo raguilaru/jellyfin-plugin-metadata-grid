@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/raguilaru/jellyfin-plugin-metadata-grid/main/assets/icon.png",
     "versions": [
       {
+        "version": "0.4.0.0",
+        "changelog": "- Locked (the whole-item lock that makes metadata refreshes skip an item) can be edited in the grid and imported from CSV (`TRUE`/`FALSE`, `yes`/`no`, `1`/`0`). Locking a series, season, album or collection also locks everything inside it; the save dialog lists all such folders in one warning before saving.\n- Import CSV: a new opt-in *Treat empty cells as clear* checkbox empties fields from empty cells, shown in the dry run like any other change. It is off by default, so an empty cell still leaves a field unchanged, and the dry run now says how many empty cells were left unchanged and how to empty a field (`<clear>`).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/raguilaru/jellyfin-plugin-metadata-grid/releases/download/v0.4.0/metadata-grid_0.4.0.0.zip",
+        "checksum": "6e398cef00434229cfeeee385a3b17c1",
+        "timestamp": "2026-12-14T13:29:54Z"
+      },
+      {
         "version": "0.3.0.0",
         "changelog": "- Import CSV: bring back a file exported from the app and edited in a spreadsheet. A dry run shows every change before anything happens; rows are matched by Id, an empty cell leaves a field unchanged and `<clear>` empties it. The changes become unsaved changes, saved like any other.\n- Copy to children: copy genres, ratings, studios and other fields from a series, season, album or the loaded folder to the items inside it.\n- Reports: the distinct genres, tags, studios, people or years of the shown items, with counts and values spelled more than one way. Exportable as CSV.\n- CSV export: text that a spreadsheet would run as a formula (starting with `=`, `+`, `-` or `@`) is written with a leading `'`; import removes it again.",
         "targetAbi": "12.0.0.0",
