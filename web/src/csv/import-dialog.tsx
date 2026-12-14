@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { columnByKey, displayValue, type CellValue } from '../grid/columns';
 import type { EditStore } from '../edits/edit-store';
 import { Modal } from '../ui/modal';
-import { CLEAR_TOKEN, planImport, readCsv, type ImportChange, type ImportPlan } from './csv-import';
+import { CLEAR_TOKEN, planImport, readCsv, type CsvTable, type ImportChange, type ImportPlan } from './csv-import';
 
 type Props = {
   store: EditStore;
@@ -31,24 +31,39 @@ export function ImportDialog({ store, onApplied, onClose }: Props) {
   const [plan, setPlan] = useState<ImportPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [keys, setKeys] = useState<ReadonlySet<string>>(new Set());
+  const [table, setTable] = useState<CsvTable | null>(null);
+  const [emptyMeansClear, setEmptyMeansClear] = useState(false);
+
+  /** Works out the dry run and ticks the columns that would change something. */
+  function makePlan(csv: CsvTable, clearEmpty: boolean) {
+    const rows = new Map(store.effectiveRows().map((r) => [r.Id, r]));
+    const result = planImport(csv, rows, { emptyMeansClear: clearEmpty });
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setPlan(result.plan);
+    setKeys(new Set(result.plan.columns.filter((c) => c.changes > 0).map((c) => c.key)));
+  }
 
   async function choose(file: File | undefined) {
     setPlan(null);
+    setTable(null);
     setError(null);
     if (!file) return;
     setFilename(file.name);
     try {
-      const rows = new Map(store.effectiveRows().map((r) => [r.Id, r]));
-      const result = planImport(readCsv(await file.text()), rows);
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      setPlan(result.plan);
-      setKeys(new Set(result.plan.columns.filter((c) => c.changes > 0).map((c) => c.key)));
+      const csv = readCsv(await file.text());
+      setTable(csv);
+      makePlan(csv, emptyMeansClear);
     } catch (e) {
       setError(`Could not read ${file.name}: ${e instanceof Error ? e.message : String(e)}`);
     }
+  }
+
+  function toggleEmptyMeansClear(checked: boolean) {
+    setEmptyMeansClear(checked);
+    if (table) makePlan(table, checked);
   }
 
   function toggle(key: string) {
@@ -84,6 +99,10 @@ export function ImportDialog({ store, onApplied, onClose }: Props) {
           File
           <input type="file" accept=".csv,text/csv,text/plain" onChange={(e) => void choose(e.currentTarget.files?.[0])} />
         </label>
+        <label class="check">
+          <input type="checkbox" checked={emptyMeansClear} onChange={(e) => toggleEmptyMeansClear(e.currentTarget.checked)} />
+          Treat empty cells as clear: an empty cell empties the field (Name and Locked cannot be emptied and are left unchanged)
+        </label>
         {error && <p class="error">{error}</p>}
 
         {plan && (
@@ -100,6 +119,12 @@ export function ImportDialog({ store, onApplied, onClose }: Props) {
               </p>
             )}
 
+            {!emptyMeansClear && plan.emptyCells > 0 && (
+              <p class="notice">
+                {plan.emptyCells} empty {plan.emptyCells === 1 ? 'cell was' : 'cells were'} left unchanged. To empty a field, write{' '}
+                <code>{CLEAR_TOKEN}</code> in its cell, or tick <em>Treat empty cells as clear</em> above and review the changes below.
+              </p>
+            )}
             {plan.columns.length === 0 ? (
               <p class="error">The file has no columns that can be edited.</p>
             ) : (

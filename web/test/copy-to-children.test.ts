@@ -32,6 +32,8 @@ describe('planCopy', () => {
 
   it('never copies a name, and leaves items without a source alone', () => {
     expect(planCopy([ep1], () => series, ['Name'], 'add').changes).toEqual([]);
+    // The server copies a folder's lock down itself when it is saved.
+    expect(planCopy([ep1], () => ({ ...series, LockData: true }), ['LockData'], 'add').changes).toEqual([]);
     expect(planCopy([ep1, series], (t) => (t.Id === 'e1' ? undefined : series), ['Genres'], 'add').changes).toEqual([]);
   });
 });

@@ -7,7 +7,7 @@ import type { Session } from '../session/session';
 import { Modal } from '../ui/modal';
 import { BackupStore, type BackupRun } from './backup-store';
 import { saveLogToCsv } from './log-csv';
-import { cascadeWarnings } from './safe-save';
+import { cascadeWarnings, lockCascades, type LockCascade } from './safe-save';
 import { runSave, summarize, type SaveLogEntry } from './save-runner';
 
 type Props = {
@@ -47,7 +47,14 @@ export function SaveDialog({ session, store, delimiter, onClose, onReloadSuggest
   const warnings = cascadeWarnings(
     items.map((i) => ({ id: i.id, type: (store.original(i.id)?.Type as string | null) ?? null, keys: Object.keys(i.values) })),
   );
-  const cascaded = useRef(warnings.length > 0);
+  const locks = lockCascades(
+    items.map((i) => ({ id: i.id, type: (store.original(i.id)?.Type as string | null) ?? null, values: i.values })),
+  );
+  const cascaded = useRef(warnings.length > 0 || locks.length > 0);
+  const folderList = (list: readonly LockCascade[]) =>
+    list.map((l) => `${l.type} “${String(store.original(l.id)?.Name ?? l.id)}”`).join(', ');
+  const locking = locks.filter((l) => l.locked);
+  const unlocking = locks.filter((l) => !l.locked);
 
   async function start() {
     setError(null);
@@ -126,6 +133,20 @@ export function SaveDialog({ session, store, delimiter, onClose, onReloadSuggest
             A new rating goes down to the seasons, episodes or tracks that had no rating or the old one. Added or removed tags are added
             to or removed from them too. Items that lock the field keep theirs, and a renamed series is renamed on its episodes. These
             other items are not backed up.
+          </div>
+        )}
+        {locks.length > 0 && (
+          <div class="notice block" role="alert">
+            <strong>
+              {locks.length === 1 ? 'This folder’s' : `These ${locks.length} folders’`} Locked change also applies to everything inside{' '}
+              {locks.length === 1 ? 'it' : 'them'}:
+            </strong>
+            <ul>
+              {locking.length > 0 && <li>Locks every item in {folderList(locking)}.</li>}
+              {unlocking.length > 0 && <li>Unlocks every item in {folderList(unlocking)}.</li>}
+            </ul>
+            The server sets the folder’s lock on all its seasons, episodes, tracks or collection items, replacing their own Locked value,
+            including one you changed in this save. A locked item is skipped by metadata refreshes. These other items are not backed up.
           </div>
         )}
         <label class="check">

@@ -2,6 +2,11 @@
 
 Versions follow [semantic versioning](https://semver.org); the plugin's four-part version is this plus `.0`. Each release's notes, in the plugin catalogue and on GitHub, come from its section here.
 
+## 0.4.0 - 2026-12-14
+
+- Locked (the whole-item lock that makes metadata refreshes skip an item) can be edited in the grid and imported from CSV (`TRUE`/`FALSE`, `yes`/`no`, `1`/`0`). Locking a series, season, album or collection also locks everything inside it; the save dialog lists all such folders in one warning before saving.
+- Import CSV: a new opt-in *Treat empty cells as clear* checkbox empties fields from empty cells, shown in the dry run like any other change. It is off by default, so an empty cell still leaves a field unchanged, and the dry run now says how many empty cells were left unchanged and how to empty a field (`<clear>`).
+
 ## 0.3.0 - 2026-12-08
 
 - Import CSV: bring back a file exported from the app and edited in a spreadsheet. A dry run shows every change before anything happens; rows are matched by Id, an empty cell leaves a field unchanged and `<clear>` empties it. The changes become unsaved changes, saved like any other.

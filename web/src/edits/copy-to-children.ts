@@ -8,9 +8,12 @@ import type { CellChange } from './edit-store';
  * episodes, an album's studio to its tracks), as edits.
  */
 
-/** Fields worth copying: every editable one except the item's own names. */
+/**
+ * Fields worth copying: every editable one except the item's own names, and
+ * Locked, which the server already copies down when a folder's lock changes.
+ */
 export const COPYABLE_COLUMNS: readonly ColumnDef[] = EDITABLE_COLUMNS.filter(
-  (c) => !['Name', 'OriginalTitle', 'ForcedSortName'].includes(c.key),
+  (c) => !['Name', 'OriginalTitle', 'ForcedSortName', 'LockData'].includes(c.key),
 );
 
 /** For list fields: add the folder's values to each item's own, or make them the same. */
